@@ -1,0 +1,11 @@
+{
+  "functions": {
+    "api/feed.py":    { "maxDuration": 120 },
+    "api/analyze.py": { "maxDuration": 120 }
+  },
+  "routes": [
+    { "src": "/api/feed",    "dest": "/api/feed.py" },
+    { "src": "/api/analyze", "dest": "/api/analyze.py" },
+    { "src": "/(.*)",        "dest": "/public/index.html" }
+  ]
+}

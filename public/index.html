@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CompetitorIQ — Instagram Intelligence</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f8fafc; color: #1e293b; min-height: 100vh; }
+
+    /* ── Header ── */
+    .header { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 16px 24px; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+    .logo-badge { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #6366f1, #8b5cf6); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+    .header h1 { font-size: 18px; font-weight: 700; color: #1e293b; }
+    .header p  { font-size: 13px; color: #64748b; }
+
+    /* ── Layout ── */
+    .container { max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+
+    /* ── Tabs ── */
+    .tabs { display: flex; gap: 4px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 4px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+    .tab { flex: 1; padding: 10px; border: none; border-radius: 7px; background: transparent; color: #64748b; font-size: 14px; font-weight: 500; cursor: pointer; transition: all .15s; }
+    .tab:hover { background: #f1f5f9; color: #1e293b; }
+    .tab.active { background: #6366f1; color: #fff; box-shadow: 0 1px 4px rgba(99,102,241,.3); }
+
+    /* ── Cards ── */
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+    .card h3 { font-size: 14px; font-weight: 600; color: #475569; margin-bottom: 12px; text-transform: uppercase; letter-spacing: .5px; }
+
+    /* ── URL Setup ── */
+    .url-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .url-row { display: flex; gap: 8px; }
+    .url-input { flex: 1; padding: 9px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; color: #1e293b; font-size: 14px; outline: none; transition: border .15s; }
+    .url-input:focus { border-color: #6366f1; background: #fff; box-shadow: 0 0 0 3px rgba(99,102,241,.1); }
+    .url-input::placeholder { color: #94a3b8; }
+    .btn-remove { padding: 9px 12px; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 8px; color: #ef4444; font-size: 16px; cursor: pointer; transition: background .15s; }
+    .btn-remove:hover { background: #fecaca; }
+    .btn-add { width: 100%; padding: 9px; background: #f1f5f9; border: 1px dashed #cbd5e1; border-radius: 8px; color: #6366f1; font-size: 14px; font-weight: 500; cursor: pointer; transition: background .15s; }
+    .btn-add:hover { background: #e0e7ff; border-color: #6366f1; }
+
+    /* ── Keys ── */
+    .key-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media(max-width:600px){ .key-grid { grid-template-columns:1fr; } }
+    .key-label { font-size: 12px; font-weight: 600; color: #64748b; margin-bottom: 4px; text-transform: uppercase; letter-spacing: .4px; }
+    .key-input { width: 100%; padding: 9px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 13px; font-family: monospace; color: #1e293b; outline: none; }
+    .key-input:focus { border-color: #6366f1; background: #fff; box-shadow: 0 0 0 3px rgba(99,102,241,.1); }
+    .key-hint { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+
+    /* ── Buttons ── */
+    .btn-run { width: 100%; padding: 12px; border: none; border-radius: 10px; background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity .15s, transform .1s; box-shadow: 0 2px 8px rgba(99,102,241,.3); }
+    .btn-run:hover:not(:disabled) { opacity: .9; transform: translateY(-1px); }
+    .btn-run:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+    /* ── Status / Error ── */
+    .status { padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; }
+    .status.loading { background: #eff6ff; color: #3b82f6; border: 1px solid #bfdbfe; }
+    .status.error   { background: #fef2f2; color: #ef4444; border: 1px solid #fca5a5; }
+    .status.success { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+    .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; margin-right: 6px; vertical-align: middle; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Profile card (feed) ── */
+    .profile-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #6366f1, #8b5cf6); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 16px; flex-shrink: 0; }
+    .profile-name { font-size: 16px; font-weight: 700; color: #1e293b; }
+    .profile-meta { font-size: 12px; color: #64748b; margin-top: 2px; }
+    .profile-link { color: #6366f1; text-decoration: none; font-size: 12px; }
+
+    .ai-summary { background: #f0f4ff; border: 1px solid #c7d2fe; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; font-size: 13px; color: #3730a3; line-height: 1.5; }
+
+    .section-title { font-size: 12px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+
+    .categories-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .category-row { display: flex; align-items: center; gap: 8px; }
+    .cat-bar-bg { flex: 1; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; }
+    .cat-bar-fill { height: 100%; background: linear-gradient(90deg, #6366f1, #8b5cf6); border-radius: 3px; }
+    .cat-label { font-size: 13px; color: #1e293b; min-width: 160px; font-weight: 500; }
+    .cat-count { font-size: 12px; color: #64748b; min-width: 20px; text-align: right; }
+    .cat-desc { font-size: 11px; color: #94a3b8; margin-top: 1px; }
+
+    .content-types { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .type-pill { padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+    .type-Image    { background: #eff6ff; color: #3b82f6; }
+    .type-Video    { background: #fdf4ff; color: #a855f7; }
+    .type-Carousel { background: #f0fdf4; color: #16a34a; }
+
+    .topic-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .topic-tag { padding: 3px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 20px; font-size: 12px; color: #475569; }
+
+    .stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 14px; }
+    .stat-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; text-align: center; }
+    .stat-val { font-size: 20px; font-weight: 700; color: #1e293b; }
+    .stat-lbl { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+
+    .top-post { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; }
+    .top-post-caption { font-size: 12px; color: #475569; line-height: 1.5; margin-bottom: 8px; }
+    .top-post-meta { display: flex; gap: 12px; font-size: 12px; color: #94a3b8; }
+
+    /* ── Analysis card ── */
+    .analysis-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .eng-badge { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+    .eng-high   { background: #dcfce7; color: #16a34a; }
+    .eng-medium { background: #fef9c3; color: #ca8a04; }
+    .eng-low    { background: #fee2e2; color: #ef4444; }
+
+    .themes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .theme-pill { padding: 4px 12px; background: #ede9fe; color: #7c3aed; border-radius: 20px; font-size: 12px; font-weight: 500; }
+
+    .strategy-text { font-size: 13px; color: #475569; line-height: 1.6; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 14px; }
+
+    .recs { display: flex; flex-direction: column; gap: 8px; }
+    .rec { display: flex; gap: 10px; padding: 10px 12px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; font-size: 13px; color: #166534; line-height: 1.5; }
+    .rec-num { font-weight: 700; flex-shrink: 0; }
+
+    .hashtag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .hashtag { padding: 3px 10px; background: #eff6ff; color: #3b82f6; border-radius: 20px; font-size: 12px; }
+
+    .empty { text-align: center; padding: 48px 24px; color: #94a3b8; }
+    .empty-icon { font-size: 40px; margin-bottom: 8px; }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .fetched-at { font-size: 11px; color: #94a3b8; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo-badge">📊</div>
+  <div>
+    <h1>CompetitorIQ</h1>
+    <p>Instagram Competitor Intelligence</p>
+  </div>
+</div>
+
+<div class="container">
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('setup')">⚙️ Setup</button>
+    <button class="tab" onclick="switchTab('feed')">📰 Daily Feed</button>
+    <button class="tab" onclick="switchTab('analysis')">🔍 AI Analysis</button>
+  </div>
+
+  <!-- Setup tab -->
+  <div id="tab-setup" class="tab-content active">
+    <div class="card">
+      <h3>Competitor Instagram URLs</h3>
+      <div class="url-list" id="url-list"></div>
+      <button class="btn-add" onclick="addUrl()">+ Add URL</button>
+    </div>
+
+    <div class="card">
+      <h3>API Keys</h3>
+      <div class="key-grid">
+        <div>
+          <div class="key-label">Apify API Token</div>
+          <input class="key-input" id="apify-key" type="password" placeholder="apify_api_..." oninput="saveKeys()" />
+          <div class="key-hint">console.apify.com → Settings → Integrations</div>
+        </div>
+        <div>
+          <div class="key-label">Gemini API Key</div>
+          <input class="key-input" id="gemini-key" type="password" placeholder="AIzaSy..." oninput="saveKeys()" />
+          <div class="key-hint">aistudio.google.com → Get API Key (free)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feed tab -->
+  <div id="tab-feed" class="tab-content">
+    <div id="feed-status"></div>
+    <button class="btn-run" id="feed-btn" onclick="runFeed()">Run Daily Feed</button>
+    <div id="feed-results" style="margin-top:20px;"></div>
+  </div>
+
+  <!-- Analysis tab -->
+  <div id="tab-analysis" class="tab-content">
+    <div id="analysis-status"></div>
+    <button class="btn-run" id="analysis-btn" onclick="runAnalysis()">Run AI Analysis</button>
+    <div id="analysis-results" style="margin-top:20px;"></div>
+  </div>
+</div>
+
+<script>
+  // ── State ──
+  let urls = JSON.parse(localStorage.getItem("ciq_urls") || '[""]');
+  function saveUrls() { localStorage.setItem("ciq_urls", JSON.stringify(urls)); }
+  function saveKeys() {
+    localStorage.setItem("ciq_apify", document.getElementById("apify-key").value);
+    localStorage.setItem("ciq_gemini", document.getElementById("gemini-key").value);
+  }
+
+  // ── Init ──
+  window.onload = () => {
+    document.getElementById("apify-key").value  = localStorage.getItem("ciq_apify")  || "";
+    document.getElementById("gemini-key").value = localStorage.getItem("ciq_gemini") || "";
+    if (!urls.length) urls = [""];
+    renderUrls();
+  };
+
+  // ── Tabs ──
+  function switchTab(name) {
+    document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+    document.querySelectorAll(".tab").forEach(el => el.classList.remove("active"));
+    document.getElementById("tab-" + name).classList.add("active");
+    event.target.classList.add("active");
+  }
+
+  // ── URL list ──
+  function renderUrls() {
+    const list = document.getElementById("url-list");
+    list.innerHTML = urls.map((u, i) => `
+      <div class="url-row">
+        <input class="url-input" type="text" value="${escHtml(u)}" placeholder="https://www.instagram.com/username/ or @username"
+          oninput="urls[${i}]=this.value;saveUrls()" />
+        ${urls.length > 1 ? `<button class="btn-remove" onclick="removeUrl(${i})">✕</button>` : ""}
+      </div>`).join("");
+  }
+  function addUrl() { urls.push(""); saveUrls(); renderUrls(); }
+  function removeUrl(i) { urls.splice(i, 1); saveUrls(); renderUrls(); }
+
+  // ── Helpers ──
+  function escHtml(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function getUrls() { return urls.map(u => u.trim()).filter(Boolean); }
+  function setStatus(id, type, html) {
+    document.getElementById(id).innerHTML = html
+      ? `<div class="status ${type}">${html}</div>` : "";
+  }
+
+  // ── Feed ──
+  async function runFeed() {
+    const list = getUrls();
+    if (!list.length) { setStatus("feed-status","error","Add at least one Instagram URL in Setup."); return; }
+    const btn = document.getElementById("feed-btn");
+    btn.disabled = true;
+    setStatus("feed-status","loading",`<span class="spinner"></span> Scraping Instagram & classifying content... (1-2 min)`);
+    document.getElementById("feed-results").innerHTML = "";
+    try {
+      const r = await fetch("/api/feed", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ urls: list }),
+      });
+      const data = await r.json();
+      if (!r.ok || data.error) throw new Error(data.error || "Feed failed");
+      setStatus("feed-status","success","Feed updated successfully.");
+      renderFeed(data);
+    } catch (e) {
+      setStatus("feed-status","error", "Error: " + e.message);
+    } finally { btn.disabled = false; }
+  }
+
+  function renderFeed({ digests, fetchedAt }) {
+    const el = document.getElementById("feed-results");
+    if (!digests || !digests.length) { el.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><p>No posts found. Check the URLs.</p></div>`; return; }
+    let html = `<div class="fetched-at">Fetched at ${new Date(fetchedAt).toLocaleString()}</div>`;
+    for (const d of digests) {
+      const maxCount = Math.max(...(d.contentCategories || []).map(c => c.count), 1);
+      html += `
+      <div class="card">
+        <div class="profile-header">
+          <div class="avatar">${d.username[0].toUpperCase()}</div>
+          <div>
+            <div class="profile-name">@${escHtml(d.username)}</div>
+            <div class="profile-meta">Last posted: ${escHtml(d.lastPostedAt)} &nbsp;·&nbsp; <a class="profile-link" href="${escHtml(d.profileUrl)}" target="_blank">View Profile →</a></div>
+          </div>
+        </div>
+
+        ${d.aiSummary ? `<div class="ai-summary">💡 ${escHtml(d.aiSummary)}</div>` : ""}
+
+        ${d.contentCategories && d.contentCategories.length ? `
+        <div class="section-title">Content Categories</div>
+        <div class="categories-list">
+          ${d.contentCategories.map(c => `
+            <div>
+              <div class="category-row">
+                <div class="cat-label">${escHtml(c.category)}</div>
+                <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:${Math.round(c.count/maxCount*100)}%"></div></div>
+                <div class="cat-count">${c.count}</div>
+              </div>
+              ${c.description ? `<div class="cat-desc">${escHtml(c.description)}</div>` : ""}
+            </div>`).join("")}
+        </div>` : ""}
+
+        ${d.topics && d.topics.length ? `
+        <div class="section-title">Topics Detected</div>
+        <div class="topic-tags">${d.topics.map(t => `<span class="topic-tag">${escHtml(t)}</span>`).join("")}</div>` : ""}
+
+        ${d.contentTypes && d.contentTypes.length ? `
+        <div class="section-title">Post Formats</div>
+        <div class="content-types">${d.contentTypes.map(t => `<span class="type-pill type-${escHtml(t.type)}">${escHtml(t.type)} (${t.count})</span>`).join("")}</div>` : ""}
+
+        <div class="stats-row">
+          <div class="stat-box"><div class="stat-val">${d.totalPostsToday}</div><div class="stat-lbl">Today</div></div>
+          <div class="stat-box"><div class="stat-val">${d.totalPostsWeek}</div><div class="stat-lbl">This Week</div></div>
+          <div class="stat-box"><div class="stat-val">${d.engagementToday.toLocaleString()}</div><div class="stat-lbl">Engagement Today</div></div>
+        </div>
+
+        ${d.topPost ? `
+        <div class="section-title">Top Post</div>
+        <div class="top-post">
+          <div class="top-post-caption">"${escHtml(d.topPost.caption)}"</div>
+          <div class="top-post-meta">
+            <span>❤️ ${d.topPost.likes.toLocaleString()}</span>
+            <span>💬 ${d.topPost.comments.toLocaleString()}</span>
+            <span>🕐 ${escHtml(d.topPost.postedAt)}</span>
+            <a class="profile-link" href="${escHtml(d.topPost.url)}" target="_blank">View Post →</a>
+          </div>
+        </div>` : ""}
+      </div>`;
+    }
+    el.innerHTML = html;
+  }
+
+  // ── Analysis ──
+  async function runAnalysis() {
+    const list = getUrls();
+    if (!list.length) { setStatus("analysis-status","error","Add at least one Instagram URL in Setup."); return; }
+    const btn = document.getElementById("analysis-btn");
+    btn.disabled = true;
+    setStatus("analysis-status","loading",`<span class="spinner"></span> Running deep analysis with Gemini AI... (1-2 min)`);
+    document.getElementById("analysis-results").innerHTML = "";
+    try {
+      const r = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ urls: list }),
+      });
+      const data = await r.json();
+      if (!r.ok || data.error) throw new Error(data.error || "Analysis failed");
+      setStatus("analysis-status","success","Analysis complete.");
+      renderAnalysis(data);
+    } catch (e) {
+      setStatus("analysis-status","error","Error: " + e.message);
+    } finally { btn.disabled = false; }
+  }
+
+  function renderAnalysis({ profiles, scrapedAt }) {
+    const el = document.getElementById("analysis-results");
+    if (!profiles || !profiles.length) { el.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><p>No profiles analyzed.</p></div>`; return; }
+    let html = `<div class="fetched-at">Analyzed at ${new Date(scrapedAt).toLocaleString()}</div>`;
+    for (const p of profiles) {
+      const a = p.analysis;
+      html += `
+      <div class="card">
+        <div class="analysis-header">
+          <div class="avatar">${p.username[0].toUpperCase()}</div>
+          <div>
+            <div class="profile-name">@${escHtml(p.username)}</div>
+            <div class="profile-meta">${p.postCount} posts analyzed &nbsp;·&nbsp; ${escHtml(a.postingFrequency)}</div>
+          </div>
+          <span class="eng-badge eng-${a.avgEngagement}">${a.avgEngagement} engagement</span>
+        </div>
+
+        ${a.contentThemes && a.contentThemes.length ? `
+        <div class="section-title">Content Themes</div>
+        <div class="themes">${a.contentThemes.map(t => `<span class="theme-pill">${escHtml(t)}</span>`).join("")}</div>` : ""}
+
+        ${a.contentStrategy ? `
+        <div class="section-title">Content Strategy</div>
+        <div class="strategy-text">${escHtml(a.contentStrategy)}</div>` : ""}
+
+        ${a.topContentTypes && a.topContentTypes.length ? `
+        <div class="section-title">Content Mix</div>
+        <div class="content-types">${a.topContentTypes.map(t => `<span class="type-pill type-${escHtml(t.type)}">${escHtml(t.type)} ${t.percentage}%</span>`).join("")}</div>` : ""}
+
+        ${a.topHashtags && a.topHashtags.length ? `
+        <div class="section-title">Top Hashtags</div>
+        <div class="hashtag-row">${a.topHashtags.map(h => `<span class="hashtag">${escHtml(h)}</span>`).join("")}</div><br>` : ""}
+
+        ${a.recommendations && a.recommendations.length ? `
+        <div class="section-title">Recommendations</div>
+        <div class="recs">${a.recommendations.map((r,i) => `<div class="rec"><span class="rec-num">${i+1}.</span><span>${escHtml(r)}</span></div>`).join("")}</div>` : ""}
+      </div>`;
+    }
+    el.innerHTML = html;
+  }
+</script>
+</body>
+</html>
